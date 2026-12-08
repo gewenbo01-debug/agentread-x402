@@ -4,6 +4,8 @@ Keyless, pay-per-call web intelligence for autonomous AI agents and developers.
 Settled directly in **USDC on Base (`eip155:8453`)** via **x402 v2** (`PayAI` facilitator) to `0x240C74A953Fc04Fe8cD713c68b53e94d9b449F8C` (`gewenbo.eth`).
 
 - **Live API & Landing**: https://agentread-x402.vercel.app
+- **x402scan Listing**: https://www.x402scan.com/server/a322af8e-c825-402a-99d7-ab3a798f7c4c
+- **Official MCP Registry**: `io.github.gewenbo01-debug/agentread-x402` (`https://registry.modelcontextprotocol.io/v0/servers?search=gewenbo01-debug`)
 - **OpenAPI 3.1**: https://agentread-x402.vercel.app/openapi.json
 - **x402 Discovery Catalog**: https://agentread-x402.vercel.app/.well-known/x402.json
 - **LLM Guide**: https://agentread-x402.vercel.app/llms.txt

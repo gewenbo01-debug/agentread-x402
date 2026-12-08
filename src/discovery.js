@@ -76,6 +76,8 @@ export function buildOpenApiSpec(baseUrl) {
       version: "1.0.0",
       description:
         "Keyless, pay-per-call URL-to-Markdown extraction, DNS/TLS probing, AI-readiness scoring, and full website security/tech-stack audits for AI agents. Settled in Base USDC via x402.",
+      "x-guidance":
+        "Use FREE /api/dns and /api/ai-ready to inspect domains and llms.txt readiness first. Call /api/extract ($0.005 USDC) for clean Markdown + JSON-LD extraction or /api/site-intel ($0.015 USDC) for full security/tech-stack dossiers via x402 on Base (eip155:8453), or connect via Streamable HTTP MCP at /mcp.",
       contact: {
         name: `GeWenbo (${ENS_NAME})`,
         url: PAYMENT_PORTAL,
@@ -87,6 +89,7 @@ export function buildOpenApiSpec(baseUrl) {
         get: {
           operationId: "dnsProbe",
           summary: "FREE: DNS, SPF/DMARC & TLS certificate probe",
+          security: [],
           parameters: [
             { name: "domain", in: "query", required: true, schema: { type: "string", example: "example.com" } },
           ],
@@ -97,6 +100,7 @@ export function buildOpenApiSpec(baseUrl) {
         get: {
           operationId: "checkAiReadiness",
           summary: "FREE: AI-readiness score (llms.txt, robots.txt, sitemap, JSON-LD, x402)",
+          security: [],
           parameters: [
             { name: "url", in: "query", required: true, schema: { type: "string", example: "https://example.com" } },
           ],
@@ -108,8 +112,8 @@ export function buildOpenApiSpec(baseUrl) {
           operationId: "extractCleanMarkdown",
           summary: "PAID ($0.005 USDC Base): Clean URL-to-Markdown, metadata & JSON-LD extraction",
           "x-payment-info": {
-            protocols: ["x402"],
-            pricing: { currency: "USDC", network: "eip155:8453", amount: "0.005" },
+            protocols: [{ x402: { network: "eip155:8453", asset: "USDC" } }],
+            price: { mode: "fixed", amount: "0.005", currency: "USD" },
           },
           parameters: [
             { name: "url", in: "query", required: true, schema: { type: "string", example: "https://example.com" } },
@@ -126,8 +130,8 @@ export function buildOpenApiSpec(baseUrl) {
           operationId: "auditSiteIntel",
           summary: "PAID ($0.015 USDC Base): Security headers, tech stack, DNS/TLS & AI-readiness dossier",
           "x-payment-info": {
-            protocols: ["x402"],
-            pricing: { currency: "USDC", network: "eip155:8453", amount: "0.015" },
+            protocols: [{ x402: { network: "eip155:8453", asset: "USDC" } }],
+            price: { mode: "fixed", amount: "0.015", currency: "USD" },
           },
           parameters: [
             { name: "url", in: "query", required: true, schema: { type: "string", example: "https://example.com" } },
@@ -142,6 +146,7 @@ export function buildOpenApiSpec(baseUrl) {
         post: {
           operationId: "mcpStreamableHttp",
           summary: "Streamable HTTP MCP JSON-RPC 2.0 endpoint",
+          security: [],
           responses: { 200: { description: "JSON-RPC 2.0 MCP response" } },
         },
       },

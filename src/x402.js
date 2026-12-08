@@ -88,6 +88,16 @@ export function buildPaymentRequiredBody({
             },
             output: {
               type: "object",
+              properties: {
+                type: { type: "string", const: "json" },
+                example: {
+                  type: "object",
+                  properties: {
+                    finalUrl: { type: "string" },
+                    audit_receipt: { type: "object" },
+                  },
+                },
+              },
             },
           },
         },

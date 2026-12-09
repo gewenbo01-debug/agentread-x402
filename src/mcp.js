@@ -12,6 +12,13 @@ export const MCP_TOOLS = [
     name: "dns_probe",
     description:
       "FREE. Inspect live DNS records (A, AAAA, MX, NS, TXT), SPF/DMARC email authentication, and TLS certificate validity for any domain.",
+    annotations: {
+      title: "Probe Domain DNS, SPF/DMARC & TLS",
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
     inputSchema: {
       type: "object",
       properties: {
@@ -25,6 +32,13 @@ export const MCP_TOOLS = [
     name: "check_ai_readiness",
     description:
       "FREE. Audit whether a website is AI-agent ready (/llms.txt, /robots.txt AI crawler rules, /sitemap.xml, /.well-known/x402.json, OpenGraph, JSON-LD) and return a 0-100 score.",
+    annotations: {
+      title: "Check Website AI-Agent Readiness",
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
     inputSchema: {
       type: "object",
       properties: {
@@ -38,6 +52,13 @@ export const MCP_TOOLS = [
     name: "extract_clean_markdown",
     description:
       "PAID ($0.005 USDC on Base via x402). Fetch a public URL with SSRF protection, convert semantic HTML into clean LLM-ready Markdown, extract OpenGraph/JSON-LD/headings/links, estimate token count, and return a SHA-256 content_receipt.",
+    annotations: {
+      title: "Extract Clean LLM Markdown",
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
     inputSchema: {
       type: "object",
       properties: {
@@ -52,6 +73,13 @@ export const MCP_TOOLS = [
     name: "audit_site_intel",
     description:
       "PAID ($0.015 USDC on Base via x402). Full website due-diligence dossier: HTTP security headers grade (HSTS/CSP/XFO), tech-stack & CDN/framework fingerprint, DNS/SPF/DMARC/TLS cert check, AI-readiness score, and SHA-256 audit_receipt.",
+    annotations: {
+      title: "Audit Full Website Security & Tech Stack",
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
     inputSchema: {
       type: "object",
       properties: {

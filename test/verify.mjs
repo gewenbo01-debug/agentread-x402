@@ -1,9 +1,16 @@
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
 import http from "node:http";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { analyzeConsentFromResponse, getSampleConsentAudit } from "../src/consent.js";
 import { extractMetadata, htmlToMarkdown } from "../src/extractor.js";
 import { auditSecurityHeaders, detectTechStack } from "../src/intel.js";
 import { isPrivateIp, normalizeTargetUrl } from "../src/ssrf.js";
 import { routeRequest } from "../src/router.js";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const CLI_PATH = path.resolve(__dirname, "..", "bin", "cli.mjs");
 
 console.log("1) Unit test: SSRF guard blocks local & metadata IPs...");
 assert.equal(isPrivateIp("127.0.0.1"), true);
@@ -58,26 +65,74 @@ const sec = auditSecurityHeaders({
 assert.equal(sec.score, 45);
 assert.equal(sec.grade, "C");
 
-console.log("3) Integration test: Boot local HTTP server...");
+console.log("3) Unit test: Website tracking & consent compliance auditor...");
+const badConsent = getSampleConsentAudit();
+assert.equal(badConsent.summary.preConsentTrackingCookies, 2);
+assert.equal(badConsent.summary.totalTrackersDetected, 3);
+assert.equal(badConsent.summary.hasConsentBanner, false);
+assert.equal(badConsent.summary.hasConsentModeV2, false);
+assert.ok(badConsent.complianceScore < 40);
+assert.ok(badConsent.findings.some((f) => f.code === "PRE_CONSENT_TRACKING_COOKIES"));
+assert.ok(badConsent.findings.some((f) => f.code === "TRACKERS_WITHOUT_CMP"));
+assert.ok(badConsent.audit_receipt.facts_hash.startsWith("sha256:"));
+
+const goodConsent = analyzeConsentFromResponse({
+  requestedUrl: "https://clean.example",
+  finalUrl: "https://clean.example/",
+  status: 200,
+  setCookies: ["__Host-session=abc; Secure; HttpOnly; SameSite=Lax"],
+  bodyText: `<!doctype html><html><head>
+    <script>gtag('consent', 'default', { ad_storage: 'denied', analytics_storage: 'denied' });</script>
+    <script src="https://plausible.io/js/script.js"></script>
+    <script src="https://cdn.cookieyes.com/client_data/demo/script.js"></script>
+  </head><body><a href="/privacy">Privacy Policy</a> <a href="/cookies">Cookie Policy</a></body></html>`,
+});
+assert.equal(goodConsent.complianceScore, 100);
+assert.equal(goodConsent.grade, "A");
+assert.equal(goodConsent.summary.hasConsentBanner, true);
+assert.equal(goodConsent.summary.hasConsentModeV2, true);
+assert.equal(goodConsent.findings.length, 0);
+
+console.log("4) Integration test: Boot local HTTP server...");
 const server = http.createServer((req, res) => routeRequest(req, res));
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
 const { port } = server.address();
 const base = `http://127.0.0.1:${port}`;
 
 try {
-  // Health & discovery endpoints
+  // Health & discovery endpoints (GET + HEAD)
   const health = await fetch(`${base}/api/health`).then((r) => r.json());
   assert.equal(health.status, "ok");
+  assert.equal(health.version, "1.1.0");
+
+  const headHealth = await fetch(`${base}/api/health`, { method: "HEAD" });
+  assert.equal(headHealth.status, 200);
+
+  const headSitemap = await fetch(`${base}/sitemap.xml`, { method: "HEAD" });
+  assert.equal(headSitemap.status, 200);
+
+  const robots = await fetch(`${base}/robots.txt`);
+  assert.equal(robots.status, 200);
+
+  const mcpWellKnown = await fetch(`${base}/.well-known/mcp.json`).then((r) => r.json());
+  assert.equal(mcpWellKnown.version, "1.1.0");
 
   const catalog = await fetch(`${base}/.well-known/x402.json`).then((r) => r.json());
   assert.equal(catalog.x402Version, 2);
-  assert.equal(catalog.resources.length, 4);
+  assert.equal(catalog.resources.length, 6);
 
   const openapi = await fetch(`${base}/openapi.json`).then((r) => r.json());
   assert.equal(openapi.openapi, "3.1.0");
+  assert.ok(openapi.paths["/api/consent-audit"]);
 
   const llms = await fetch(`${base}/llms.txt`).then((r) => r.text());
-  assert.ok(llms.includes("AgentRead x402"));
+  assert.ok(llms.includes("/api/consent-audit"));
+
+  // Free deterministic sample consent audit
+  const sampleConsentRes = await fetch(`${base}/api/sample/consent-audit`);
+  assert.equal(sampleConsentRes.status, 200);
+  const sampleConsentJson = await sampleConsentRes.json();
+  assert.equal(sampleConsentJson.summary.preConsentTrackingCookies, 2);
 
   // Free live DNS probe
   const dnsRes = await fetch(`${base}/api/dns?domain=example.com`);
@@ -95,6 +150,13 @@ try {
   assert.equal(extractBody.accepts[0].amount, "5000");
   assert.equal(extractBody.extensions.bazaar.discoverable, true);
 
+  const consent402 = await fetch(`${base}/api/consent-audit`);
+  assert.equal(consent402.status, 402);
+  assert.ok(consent402.headers.get("payment-required"));
+  const consentBody = await consent402.json();
+  assert.equal(consentBody.accepts[0].amount, "5000");
+  assert.equal(consentBody.extensions.bazaar.discoverable, true);
+
   const intel402 = await fetch(`${base}/api/site-intel?url=https://example.com`);
   assert.equal(intel402.status, 402);
   const intelBody = await intel402.json();
@@ -102,7 +164,7 @@ try {
 
   // Fake payment header rejected by live PayAI facilitator
   const fakeSig = Buffer.from(JSON.stringify({ x402Version: 2, payload: { signature: "0xdeadbeef" } })).toString("base64");
-  const rejectRes = await fetch(`${base}/api/extract?url=https://example.com`, {
+  const rejectRes = await fetch(`${base}/api/consent-audit?url=https://example.com`, {
     headers: { "PAYMENT-SIGNATURE": fakeSig },
   });
   assert.equal(rejectRes.status, 402);
@@ -110,25 +172,46 @@ try {
   assert.ok(rejectJson.verificationFailedReason);
   console.log(`   -> Live PayAI facilitator rejected fake payment: ${rejectJson.verificationFailedReason}`);
 
-  // MCP Streamable HTTP tools/list + free tool call + paid 402
+  // MCP Streamable HTTP tools/list + paid 402 for consent tool
   const mcpList = await fetch(`${base}/mcp`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
   }).then((r) => r.json());
-  assert.equal(mcpList.result.tools.length, 4);
+  assert.equal(mcpList.result.tools.length, 5);
+  assert.ok(mcpList.result.tools.every((t) => t.annotations?.readOnlyHint === true));
 
-  const mcpPaid = await fetch(`${base}/mcp`, {
+  const mcpConsentPaid = await fetch(`${base}/mcp`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       jsonrpc: "2.0",
       id: 2,
       method: "tools/call",
-      params: { name: "extract_clean_markdown", arguments: { url: "https://example.com" } },
+      params: { name: "audit_website_tracking_consent", arguments: { url: "https://example.com" } },
     }),
   });
-  assert.equal(mcpPaid.status, 402);
+  assert.equal(mcpConsentPaid.status, 402);
+
+  console.log("5) CLI test: --sample-consent & --stdio MCP roundtrip...");
+  const stdioOut = await new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [CLI_PATH, "--stdio"], { stdio: ["pipe", "pipe", "pipe"] });
+    let stdout = "";
+    let stderr = "";
+    child.stdout.on("data", (d) => {
+      stdout += d.toString("utf8");
+      if (stdout.includes("\n")) child.kill();
+    });
+    child.stderr.on("data", (d) => {
+      stderr += d.toString("utf8");
+    });
+    child.on("close", () => {
+      if (!stdout.trim()) return reject(new Error(`Empty stdio output: ${stderr}`));
+      resolve(JSON.parse(stdout.trim().split("\n")[0]));
+    });
+    child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id: 9, method: "tools/list" })}\n`);
+  });
+  assert.equal(stdioOut.result.tools.length, 5);
 
   console.log("ALL TESTS PASSED!");
 } finally {

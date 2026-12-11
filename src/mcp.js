@@ -2,7 +2,8 @@
  * Streamable HTTP MCP Server (JSON-RPC 2.0) exposing free discovery + x402 paid web intelligence tools.
  */
 
-import { PRICING } from "./config.js";
+import { PRICING, SERVICE_VERSION } from "./config.js";
+import { auditWebsiteConsent } from "./consent.js";
 import { extractUrlMarkdown } from "./extractor.js";
 import { auditSiteIntel, checkAiReadiness, probeDnsAndTls } from "./intel.js";
 import { buildPaymentRequiredBody, extractPaymentHeader, verifyAndSettleX402 } from "./x402.js";
@@ -42,7 +43,7 @@ export const MCP_TOOLS = [
     inputSchema: {
       type: "object",
       properties: {
-        url: { type: "string", description: "Public http(s) URL, e.g. https://example.com" },
+        url: { type: "string", format: "uri", description: "Public http(s) URL, e.g. https://example.com" },
       },
       required: ["url"],
       additionalProperties: false,
@@ -62,8 +63,28 @@ export const MCP_TOOLS = [
     inputSchema: {
       type: "object",
       properties: {
-        url: { type: "string", description: "Public http(s) URL to extract" },
+        url: { type: "string", format: "uri", description: "Public http(s) URL to extract" },
         maxChars: { type: "integer", description: "Maximum markdown characters (default 40000)" },
+      },
+      required: ["url"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "audit_website_tracking_consent",
+    description:
+      "PAID ($0.005 USDC on Base via x402). Audit any public website for pre-consent tracking cookies, Set-Cookie Secure/SameSite flags, 18 analytics/ad pixels (GA4/GTM, Meta, TikTok, Clarity, Hotjar, PostHog), CMP banners, Google Consent Mode v2, and Privacy/CCPA links.",
+    annotations: {
+      title: "Audit Website Tracking & Consent Compliance",
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
+    inputSchema: {
+      type: "object",
+      properties: {
+        url: { type: "string", format: "uri", description: "Public http(s) URL to audit for tracking & consent" },
       },
       required: ["url"],
       additionalProperties: false,
@@ -83,7 +104,7 @@ export const MCP_TOOLS = [
     inputSchema: {
       type: "object",
       properties: {
-        url: { type: "string", description: "Public http(s) URL to audit" },
+        url: { type: "string", format: "uri", description: "Public http(s) URL to audit" },
       },
       required: ["url"],
       additionalProperties: false,
@@ -106,7 +127,7 @@ function errJsonRpc(id, code, message, data = undefined, httpStatus = 200) {
   };
 }
 
-export async function handleMcpRequest({ body, headers, baseUrl }) {
+export async function handleMcpRequest({ body, headers = {}, baseUrl = "https://agentread.psyverse.fun" }) {
   if (!body || typeof body !== "object" || body.jsonrpc !== "2.0" || !body.method) {
     return errJsonRpc(body?.id, -32600, "Invalid JSON-RPC 2.0 Request", undefined, 400);
   }
@@ -117,7 +138,7 @@ export async function handleMcpRequest({ body, headers, baseUrl }) {
     return okJsonRpc(id, {
       protocolVersion: "2024-11-05",
       capabilities: { tools: { listChanged: false } },
-      serverInfo: { name: "agentread-x402", version: "1.0.0" },
+      serverInfo: { name: "agentread-x402", version: SERVICE_VERSION },
     });
   }
 
@@ -159,14 +180,21 @@ export async function handleMcpRequest({ body, headers, baseUrl }) {
               description: PRICING.extract.description,
               run: () => extractUrlMarkdown(args.url, Number(args.maxChars) || 40000),
             }
-          : toolName === "audit_site_intel"
+          : toolName === "audit_website_tracking_consent"
             ? {
-                amountAtomic: PRICING.siteIntel.amountAtomic,
-                resourceUrl: `${baseUrl}/api/site-intel`,
-                description: PRICING.siteIntel.description,
-                run: () => auditSiteIntel(args.url),
+                amountAtomic: PRICING.consentAudit.amountAtomic,
+                resourceUrl: `${baseUrl}/api/consent-audit`,
+                description: PRICING.consentAudit.description,
+                run: () => auditWebsiteConsent(args.url),
               }
-            : null;
+            : toolName === "audit_site_intel"
+              ? {
+                  amountAtomic: PRICING.siteIntel.amountAtomic,
+                  resourceUrl: `${baseUrl}/api/site-intel`,
+                  description: PRICING.siteIntel.description,
+                  run: () => auditSiteIntel(args.url),
+                }
+              : null;
 
       if (!paidSpec) {
         return errJsonRpc(id, -32601, `Unknown tool: ${toolName}`);

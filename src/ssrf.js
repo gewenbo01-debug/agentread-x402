@@ -122,7 +122,7 @@ export async function safeFetch(targetUrl, { timeoutMs = 8000, maxBytes = 1_500_
         redirect: "manual",
         signal: controller.signal,
         headers: {
-          "User-Agent": "AgentRead-x402/1.0 (+https://agentread-x402.vercel.app; compatible)",
+          "User-Agent": "AgentRead-x402/1.1 (+https://agentread.psyverse.fun; compatible)",
           Accept: "text/html,application/xhtml+xml,text/plain,application/json;q=0.9,*/*;q=0.5",
           ...headers,
         },
@@ -137,10 +137,17 @@ export async function safeFetch(targetUrl, { timeoutMs = 8000, maxBytes = 1_500_
       }
 
       const buf = await readLimitedBytes(res, maxBytes);
+      const setCookies =
+        typeof res.headers.getSetCookie === "function"
+          ? res.headers.getSetCookie()
+          : res.headers.get("set-cookie")
+            ? [res.headers.get("set-cookie")]
+            : [];
       return {
         status: res.status,
         finalUrl: currentUrl,
         headers: Object.fromEntries(res.headers.entries()),
+        setCookies,
         bodyText: buf.toString("utf8"),
         byteLength: buf.length,
       };

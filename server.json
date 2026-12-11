@@ -1,17 +1,17 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.gewenbo01-debug/agentread-x402",
-  "title": "AgentRead x402 — Web-to-Markdown, DNS/TLS & AI-Readiness Intel",
-  "description": "Keyless URL-to-Markdown extractor, DNS/TLS probe, llms.txt & site intel via x402 Base USDC.",
-  "version": "1.0.0",
-  "websiteUrl": "https://agentread-x402.vercel.app",
+  "title": "AgentRead x402 — Web-to-Markdown, Consent Audit & Site Intel",
+  "description": "Keyless URL-to-Markdown extractor, website tracking/cookie/GDPR consent auditor, DNS/TLS probe, llms.txt & site intel via x402 Base USDC.",
+  "version": "1.1.0",
+  "websiteUrl": "https://agentread.psyverse.fun",
   "repository": {
     "url": "https://github.com/gewenbo01-debug/agentread-x402",
     "source": "github"
   },
   "icons": [
     {
-      "src": "https://agentread-x402.vercel.app/icon.svg",
+      "src": "https://agentread.psyverse.fun/icon.svg",
       "mimeType": "image/svg+xml",
       "sizes": ["any"]
     }
@@ -19,7 +19,7 @@
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://agentread-x402.vercel.app/mcp"
+      "url": "https://agentread.psyverse.fun/mcp"
     }
   ]
 }

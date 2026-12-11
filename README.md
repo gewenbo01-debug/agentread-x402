@@ -1,29 +1,33 @@
-# AgentRead x402 — Web-to-Markdown, DNS/TLS & Site Intelligence API + Remote MCP
+# AgentRead x402 · 网页情报、追踪合规与 Markdown 提取接口
 
-Keyless, pay-per-call web intelligence for autonomous AI agents and developers.
-Settled directly in **USDC on Base (`eip155:8453`)** via **x402 v2** (`PayAI` facilitator) to `0x240C74A953Fc04Fe8cD713c68b53e94d9b449F8C` (`gewenbo.eth`).
+Agent-native URL-to-Markdown extractor, GDPR/CCPA website tracking & consent compliance auditor, DNS/TLS security probe, AI-readiness (`llms.txt`) scanner, and site tech-stack intelligence API + Streamable HTTP & `stdio` MCP server settled via Base USDC (`x402`).
 
-- **Live API & Landing**: https://agentread-x402.vercel.app
-- **x402scan Listing**: https://www.x402scan.com/server/a322af8e-c825-402a-99d7-ab3a798f7c4c
-- **Official MCP Registry**: `io.github.gewenbo01-debug/agentread-x402` (`https://registry.modelcontextprotocol.io/v0/servers?search=gewenbo01-debug`)
-- **OpenAPI 3.1**: https://agentread-x402.vercel.app/openapi.json
-- **x402 Discovery Catalog**: https://agentread-x402.vercel.app/.well-known/x402.json
-- **LLM Guide**: https://agentread-x402.vercel.app/llms.txt
-- **Streamable HTTP MCP**: https://agentread-x402.vercel.app/mcp
-- **Human / Batch Payment Portal**: https://psyverse.fun/payment
+## Live Links
 
-## Endpoints & MCP Tools
+- **Live:** [agentread.psyverse.fun](https://agentread.psyverse.fun)
+- **MCP Endpoint:** `https://agentread.psyverse.fun/mcp`
+- **Glama Connector:** [AgentRead x402 on Glama](https://glama.ai/mcp/connectors/io.github.gewenbo01-debug/agentread-x402)
+- **x402 Discovery:** `https://agentread.psyverse.fun/.well-known/x402.json`
+- **OpenAPI 3.1:** `https://agentread.psyverse.fun/openapi.json`
+- **Full 29-Kit Bundle ($59):** [sovereign-ai.psyverse.fun](https://sovereign-ai.psyverse.fun)
+- **Payment Portal:** [psyverse.fun/payment](https://psyverse.fun/payment)
 
-| Endpoint | MCP Tool | Pricing | Capability |
-| :--- | :--- | :--- | :--- |
-| `GET /api/dns?domain=example.com` | `dns_probe` | **FREE** | Live A/AAAA/MX/NS/TXT DNS records, SPF/DMARC email auth, TLS certificate inspection |
-| `GET /api/ai-ready?url=https://example.com` | `check_ai_readiness` | **FREE** | Audits `/llms.txt`, `/robots.txt` AI crawler rules, `/sitemap.xml`, JSON-LD, x402 & scores 0–100 |
-| `GET /api/extract?url=https://example.com` | `extract_clean_markdown` | **$0.005 USDC** (Base) | SSRF-guarded URL-to-Markdown conversion, OpenGraph/JSON-LD, headings, links, token estimate & SHA-256 receipt |
-| `GET /api/site-intel?url=https://example.com` | `audit_site_intel` | **$0.015 USDC** (Base) | HTTP security headers grade, tech-stack fingerprint, DNS/TLS, AI-readiness & SHA-256 `audit_receipt` |
+## Endpoints
 
-## Local Run & Verification
+| Endpoint | Price | Purpose |
+|---|---|---|
+| `GET /api/dns?domain=example.com` | **FREE** | Live DNS (`A`/`AAAA`/`MX`/`NS`/`TXT`), SPF/DMARC & TLS cert expiry |
+| `GET /api/ai-ready?url=https://example.com` | **FREE** | AI-readiness score (`llms.txt`, `robots.txt`, `sitemap.xml`, JSON-LD, x402) |
+| `GET /api/sample/consent-audit` | **FREE** | Deterministic tracking pixel, `Set-Cookie` & GDPR/CCPA consent audit sample |
+| `GET/POST /api/consent-audit?url=...` | **$0.005 USDC** | Live website tracking pixels (18 signatures), `Set-Cookie` flags, CMP banner & Consent Mode v2 audit |
+| `GET/POST /api/extract?url=...` | **$0.005 USDC** | SSRF-guarded HTML-to-Markdown, OpenGraph, JSON-LD, token estimate & SHA-256 receipt |
+| `GET/POST /api/site-intel?url=...` | **$0.015 USDC** | Full security headers, tech-stack fingerprint, DNS/TLS & AI-readiness dossier |
+
+## Local CLI / stdio MCP
 
 ```bash
-npm test
-npm start
+npx -y github:gewenbo01-debug/agentread-x402 --stdio
+npx -y github:gewenbo01-debug/agentread-x402 --consent-audit https://example.com
+npx -y github:gewenbo01-debug/agentread-x402 --ai-ready https://example.com
+npx -y github:gewenbo01-debug/agentread-x402 --dns example.com
 ```

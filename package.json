@@ -1,9 +1,12 @@
 {
   "name": "agentread-x402",
-  "version": "1.0.0",
-  "description": "Agent-native URL-to-Markdown extractor, DNS/TLS security probe, AI-readiness (llms.txt) scanner & site tech-stack intel API + Remote MCP via x402 Base USDC",
+  "version": "1.1.0",
+  "description": "Agent-native URL-to-Markdown extractor, GDPR/CCPA website tracking & consent auditor, DNS/TLS security probe, AI-readiness (llms.txt) scanner & site tech-stack intel API + Remote/stdio MCP via x402 Base USDC",
   "type": "module",
   "private": true,
+  "bin": {
+    "agentread-x402": "./bin/cli.mjs"
+  },
   "scripts": {
     "start": "node server.js",
     "test": "node test/verify.mjs"

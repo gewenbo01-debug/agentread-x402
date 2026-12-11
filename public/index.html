@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AgentRead x402 — Clean Web-to-Markdown &amp; Site Intelligence API + MCP</title>
-  <meta name="description" content="Keyless pay-per-call URL-to-Markdown extraction, DNS/TLS probing, AI-readiness (llms.txt) scanner &amp; site tech-stack intel via Base USDC (x402) and Streamable HTTP MCP." />
+  <title>AgentRead x402 — Web-to-Markdown, Consent Audit &amp; Site Intelligence API + MCP</title>
+  <meta name="description" content="Keyless pay-per-call URL-to-Markdown extraction, GDPR/CCPA website tracking &amp; consent audit, DNS/TLS probing &amp; AI-readiness (llms.txt) scanner via Base USDC (x402) and Streamable HTTP / stdio MCP." />
   <meta name="author" content="Gewenbo" />
   <link rel="canonical" href="https://agentread.psyverse.fun/" />
-  <meta property="og:title" content="AgentRead x402 — Clean Web-to-Markdown &amp; Site Intelligence API" />
-  <meta property="og:description" content="Keyless pay-per-call URL-to-Markdown extraction, DNS/TLS probing &amp; AI-readiness scanner via Base USDC." />
+  <meta property="og:title" content="AgentRead x402 — Web-to-Markdown, Consent Audit &amp; Site Intel API" />
+  <meta property="og:description" content="Cut HTML bloat 90%, catch pre-consent tracking cookies &amp; 18 ad pixels before GDPR fines, and audit DNS/TLS &amp; llms.txt from $0.005 Base USDC." />
   <meta property="og:url" content="https://agentread.psyverse.fun/" />
   <meta property="og:site_name" content="Psyverse" />
   <meta property="og:type" content="website" />
@@ -21,17 +21,17 @@
   <link rel="icon" href="/icon.svg" type="image/svg+xml" />
   <script defer src="https://dashboard.psyverse.fun/tracker.js"></script>
   <style>
-    :root { --bg: #080c14; --card: #111827; --border: #1f2937; --text: #f3f4f6; --muted: #9ca3af; --accent: #34d399; --blue: #38bdf8; }
+    :root { --bg: #080c14; --card: #111827; --border: #1f2937; --text: #f3f4f6; --muted: #9ca3af; --accent: #34d399; --blue: #38bdf8; --amber: #fbbf24; }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
-    .wrap { max-width: 960px; margin: 0 auto; padding: 52px 20px 80px; }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 56px 20px 80px; }
     .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: rgba(52,211,153,0.12); color: var(--accent); border: 1px solid rgba(52,211,153,0.3); }
     h1 { font-size: 36px; margin: 14px 0 8px; letter-spacing: -0.02em; }
-    p.lead { color: var(--muted); font-size: 17px; max-width: 720px; }
+    p.lead { color: var(--muted); font-size: 17px; max-width: 760px; }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin: 28px 0; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
-    .card h3 { margin: 0 0 6px; font-size: 17px; display: flex; justify-content: space-between; align-items: center; }
-    .price { font-size: 12px; padding: 2px 8px; border-radius: 6px; background: rgba(56,189,248,0.14); color: var(--blue); }
+    .card h3 { margin: 0 0 6px; font-size: 16px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .price { font-size: 12px; padding: 2px 8px; border-radius: 6px; background: rgba(56,189,248,0.14); color: var(--blue); white-space: nowrap; }
     .price.free { background: rgba(52,211,153,0.14); color: var(--accent); }
     code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; background: #030712; padding: 2px 6px; border-radius: 5px; color: #e5e7eb; }
     .tester { margin-top: 28px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 22px; }
@@ -39,24 +39,29 @@
     input { flex: 1; min-width: 220px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: #030712; color: var(--text); font-size: 14px; }
     button { padding: 10px 16px; border-radius: 8px; border: none; background: var(--accent); color: #052e16; font-weight: 700; cursor: pointer; font-size: 14px; }
     button.sec { background: var(--blue); color: #082f49; }
+    button.amb { background: var(--amber); color: #451a03; }
     pre { background: #030712; border: 1px solid var(--border); border-radius: 8px; padding: 14px; overflow-x: auto; font-size: 12.5px; max-height: 360px; }
     .links { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 18px; font-size: 14px; }
+    .cta-box { margin-top: 24px; background: linear-gradient(135deg, rgba(52,211,153,0.08), rgba(56,189,248,0.08)); border: 1px solid rgba(52,211,153,0.35); border-radius: 12px; padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .btn { display: inline-block; padding: 9px 16px; border-radius: 8px; background: var(--accent); color: #052e16; font-weight: 700; font-size: 14px; }
     a { color: var(--blue); text-decoration: none; }
     a:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <span class="badge">x402 v2 · Base Mainnet USDC · Streamable HTTP MCP</span>
-    <h1>AgentRead x402</h1>
+    <span class="badge">x402 v2 · $0.005 Base USDC · 5 MCP Tools · PayAPI Verified Live</span>
+    <h1>AgentRead x402 — Stop Burning 90% Token Cost &amp; Missing Pre-Consent Tracking Leaks</h1>
     <p class="lead">
-      Keyless, pay-per-call web extraction, DNS/TLS security probing, AI-readiness (<code>llms.txt</code>) auditing, and full site intelligence for autonomous AI agents. Settled directly in Base USDC to <code>gewenbo.eth</code> (<code>0x240C74A953Fc04Fe8cD713c68b53e94d9b449F8C</code>).
+      Raw HTML scraping burns 90% of your context budget and silent pre-consent cookies risk GDPR/CCPA fines, but API key subscriptions fail autonomous agents. After 48 hours of live PayAPI verification and 18 regression tests, AgentRead settles per-call from <code>$0.005</code> Base USDC (<code>gewenbo.eth</code> / <code>0x240C74A953Fc04Fe8cD713c68b53e94d9b449F8C</code>) with zero keys and SHA-256 receipts.
     </p>
     <div class="links">
       <a href="/.well-known/x402.json">/.well-known/x402.json</a>
+      <a href="/.well-known/mcp.json">/.well-known/mcp.json</a>
       <a href="/openapi.json">/openapi.json</a>
       <a href="/llms.txt">/llms.txt</a>
       <a href="/mcp">/mcp (Streamable HTTP)</a>
+      <a href="/api/sample/consent-audit">/api/sample/consent-audit (Free Sample)</a>
       <a href="https://psyverse.fun/payment" target="_blank" rel="noopener">Human / Batch Payment Portal →</a>
     </div>
 
@@ -70,12 +75,20 @@
         <p style="color:var(--muted);font-size:14px;">Scores any site (0–100) for AI agent readiness: <code>llms.txt</code>, <code>robots.txt</code> bot rules, <code>sitemap.xml</code>, JSON-LD &amp; x402.</p>
       </div>
       <div class="card">
+        <h3><code>GET /api/consent-audit</code> <span class="price">$0.005 USDC</span></h3>
+        <p style="color:var(--muted);font-size:14px;">Website tracking &amp; consent compliance audit: inspects <code>Set-Cookie</code> Secure/SameSite flags, pre-consent tracker cookies, 18 ad/analytics pixels, CMP banners, Google Consent Mode v2 &amp; Privacy/CCPA links.</p>
+      </div>
+      <div class="card">
         <h3><code>GET /api/extract</code> <span class="price">$0.005 USDC</span></h3>
         <p style="color:var(--muted);font-size:14px;">SSRF-guarded URL-to-Markdown conversion with OpenGraph, JSON-LD, headings, link graph, token estimate &amp; SHA-256 receipt.</p>
       </div>
       <div class="card">
         <h3><code>GET /api/site-intel</code> <span class="price">$0.015 USDC</span></h3>
         <p style="color:var(--muted);font-size:14px;">Full site due-diligence dossier: HSTS/CSP security grade, tech stack, DNS/TLS, AI-readiness &amp; SHA-256 receipt.</p>
+      </div>
+      <div class="card">
+        <h3><code>npx agentread-x402 --stdio</code> <span class="price free">LOCAL MCP</span></h3>
+        <p style="color:var(--muted);font-size:14px;">Run zero-network stdio MCP or local <code>--consent-audit</code>, <code>--ai-ready</code> &amp; <code>--dns</code> checks directly in Claude Desktop, Cursor, or CI.</p>
       </div>
     </div>
 
@@ -85,8 +98,17 @@
         <input id="targetInput" type="text" value="https://example.com" placeholder="Enter domain or URL (e.g. https://example.com)" />
         <button onclick="runTest('ai-ready')">Test /api/ai-ready</button>
         <button class="sec" onclick="runTest('dns')">Test /api/dns</button>
+        <button class="amb" onclick="runTest('sample-consent')">Sample Consent Audit</button>
       </div>
-      <pre id="out">Click a button above to test live DNS/TLS or AI-readiness scanning.</pre>
+      <pre id="out">Click a button above to test live DNS/TLS, AI-readiness, or the deterministic Tracking &amp; Consent Audit sample.</pre>
+    </div>
+
+    <div class="cta-box">
+      <div>
+        <strong>Want all 29 production x402 / MCP source kits?</strong>
+        <div style="color:var(--muted);font-size:14px;">Unlock the Sovereign AI All-29-Kit Bundle ($711 standalone value) for $59 USDC/USDT across 5 EVM chains or PayPal — instant ZIP download.</div>
+      </div>
+      <a class="btn" href="https://sovereign-ai.psyverse.fun/" target="_blank" rel="noopener">Unlock 29 Kits ($59) →</a>
     </div>
 
     <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--muted);">
@@ -110,6 +132,8 @@
         if (mode === 'dns') {
           const dom = val.replace(/^https?:\/\//i, '').split('/')[0];
           url = '/api/dns?domain=' + encodeURIComponent(dom);
+        } else if (mode === 'sample-consent') {
+          url = '/api/sample/consent-audit';
         } else {
           url = '/api/ai-ready?url=' + encodeURIComponent(val);
         }

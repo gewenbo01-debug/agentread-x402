@@ -2,7 +2,8 @@
  * Shared HTTP router for both Vercel Serverless (api/index.js) and local Node server (server.js).
  */
 
-import { ENS_NAME, PAY_TO_ADDRESS, PRICING } from "./config.js";
+import { ENS_NAME, PAY_TO_ADDRESS, PRICING, SERVICE_VERSION } from "./config.js";
+import { auditWebsiteConsent, getSampleConsentAudit } from "./consent.js";
 import { buildLlmsTxt, buildOpenApiSpec, buildX402Catalog } from "./discovery.js";
 import { extractUrlMarkdown } from "./extractor.js";
 import { auditSiteIntel, checkAiReadiness, probeDnsAndTls } from "./intel.js";
@@ -18,17 +19,22 @@ import {
 function corsHeaders(extra = {}) {
   return {
     "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, PAYMENT-SIGNATURE, X-PAYMENT, Authorization",
+    "Access-Control-Allow-Methods": "GET, HEAD, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, PAYMENT-SIGNATURE, X-PAYMENT, Authorization, Mcp-Session-Id",
     "Access-Control-Expose-Headers": "PAYMENT-REQUIRED, PAYMENT-RESPONSE, X-PAYMENT-RESPONSE",
     ...extra,
   };
 }
 
-function sendJson(res, statusCode, data, extraHeaders = {}) {
+function sendJson(res, statusCode, data, extraHeaders = {}, reqMethod = "GET") {
   const payload = JSON.stringify(data, null, 2);
   res.writeHead(statusCode, corsHeaders({ "Content-Type": "application/json; charset=utf-8", ...extraHeaders }));
-  res.end(payload);
+  res.end(reqMethod === "HEAD" ? undefined : payload);
+}
+
+function sendText(res, statusCode, contentType, text, reqMethod = "GET") {
+  res.writeHead(statusCode, corsHeaders({ "Content-Type": contentType }));
+  res.end(reqMethod === "HEAD" ? undefined : text);
 }
 
 async function readJsonBody(req) {
@@ -62,7 +68,7 @@ async function handlePaidEndpoint({
   // 402-first for automated x402 / Bazaar discovery
   if (!paymentPayload) {
     const body = buildPaymentRequiredBody({ amountAtomic, resourceUrl, description, bazaarMeta });
-    return sendJson(res, 402, body, { "PAYMENT-REQUIRED": encodeBase64Json(body) });
+    return sendJson(res, 402, body, { "PAYMENT-REQUIRED": encodeBase64Json(body) }, req.method);
   }
 
   const inputError = validateInput ? validateInput() : null;
@@ -110,36 +116,83 @@ export async function routeRequest(req, res) {
   const baseUrl = getBaseUrl(req);
   const parsedUrl = new URL(req.url, baseUrl);
   const path = parsedUrl.pathname;
+  const isRead = req.method === "GET" || req.method === "HEAD";
 
   try {
-    if (path === "/api/health") {
-      return sendJson(res, 200, {
-        status: "ok",
-        service: "agentread-x402",
-        version: "1.0.0",
-        payTo: PAY_TO_ADDRESS,
-        ens: ENS_NAME,
-        network: "eip155:8453",
-        timestamp: new Date().toISOString(),
-      });
+    if (path === "/api/health" && isRead) {
+      return sendJson(
+        res,
+        200,
+        {
+          status: "ok",
+          service: "agentread-x402",
+          version: SERVICE_VERSION,
+          payTo: PAY_TO_ADDRESS,
+          ens: ENS_NAME,
+          network: "eip155:8453",
+          timestamp: new Date().toISOString(),
+        },
+        {},
+        req.method
+      );
     }
 
     if (
-      path === "/api/x402/catalog" ||
-      path === "/.well-known/x402" ||
-      path === "/.well-known/x402.json"
+      isRead &&
+      (path === "/api/x402/catalog" || path === "/.well-known/x402" || path === "/.well-known/x402.json")
     ) {
-      return sendJson(res, 200, buildX402Catalog(baseUrl));
+      return sendJson(res, 200, buildX402Catalog(baseUrl), {}, req.method);
     }
 
-    if (path === "/openapi.json") {
-      return sendJson(res, 200, buildOpenApiSpec(baseUrl));
+    if (path === "/.well-known/mcp.json" && isRead) {
+      return sendJson(
+        res,
+        200,
+        {
+          $schema: "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+          name: "io.github.gewenbo01-debug/agentread-x402",
+          title: "AgentRead x402",
+          version: SERVICE_VERSION,
+          description:
+            "URL-to-Markdown extractor, website tracking & GDPR/CCPA consent auditor, DNS/TLS probe, AI-readiness & site intel API.",
+          url: baseUrl,
+          remotes: [{ type: "streamable-http", url: `${baseUrl}/mcp` }],
+        },
+        {},
+        req.method
+      );
     }
 
-    if (path === "/llms.txt") {
-      res.writeHead(200, corsHeaders({ "Content-Type": "text/plain; charset=utf-8" }));
-      res.end(buildLlmsTxt(baseUrl));
-      return;
+    if (path === "/openapi.json" && isRead) {
+      return sendJson(res, 200, buildOpenApiSpec(baseUrl), {}, req.method);
+    }
+
+    if (path === "/robots.txt" && isRead) {
+      return sendText(
+        res,
+        200,
+        "text/plain; charset=utf-8",
+        `User-agent: *\nAllow: /\nSitemap: ${baseUrl}/sitemap.xml\n`,
+        req.method
+      );
+    }
+
+    if (path === "/sitemap.xml" && isRead) {
+      return sendText(
+        res,
+        200,
+        "application/xml; charset=utf-8",
+        `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${baseUrl}/</loc></url>\n</urlset>\n`,
+        req.method
+      );
+    }
+
+    if (path === "/llms.txt" && isRead) {
+      return sendText(res, 200, "text/plain; charset=utf-8", buildLlmsTxt(baseUrl), req.method);
+    }
+
+    if (path === "/api/sample/consent-audit" && isRead) {
+      return sendJson(res, 200, getSampleConsentAudit(), {}, req.method);
     }
 
     if (path === "/api/dns") {
@@ -152,7 +205,7 @@ export async function routeRequest(req, res) {
         return sendJson(res, 400, { error: "Missing `domain` parameter (e.g. ?domain=example.com)." });
       }
       const data = await probeDnsAndTls(domain);
-      return sendJson(res, 200, data);
+      return sendJson(res, 200, data, {}, req.method);
     }
 
     if (path === "/api/ai-ready") {
@@ -165,7 +218,7 @@ export async function routeRequest(req, res) {
         return sendJson(res, 400, { error: "Missing `url` parameter (e.g. ?url=https://example.com)." });
       }
       const data = await checkAiReadiness(url);
-      return sendJson(res, 200, data);
+      return sendJson(res, 200, data, {}, req.method);
     }
 
     if (path === "/api/extract") {
@@ -187,7 +240,7 @@ export async function routeRequest(req, res) {
           querySchema: {
             type: "object",
             properties: {
-              url: { type: "string", description: "Public http(s) URL to convert into clean Markdown" },
+              url: { type: "string", format: "uri", description: "Public http(s) URL to convert into clean Markdown" },
               maxChars: { type: "integer", default: 40000 },
             },
             required: ["url"],
@@ -213,11 +266,58 @@ export async function routeRequest(req, res) {
       });
     }
 
+    if (path === "/api/consent-audit") {
+      let url = parsedUrl.searchParams.get("url");
+      if (req.method === "POST") {
+        const body = await readJsonBody(req);
+        url = url || body.url;
+      }
+      return await handlePaidEndpoint({
+        req,
+        res,
+        baseUrl,
+        amountAtomic: PRICING.consentAudit.amountAtomic,
+        description: PRICING.consentAudit.description,
+        bazaarMeta: {
+          queryParams: { url: "https://example.com" },
+          querySchema: {
+            type: "object",
+            properties: {
+              url: { type: "string", format: "uri", description: "Public http(s) URL to audit for tracking & GDPR/CCPA consent compliance" },
+            },
+            required: ["url"],
+          },
+          outputExample: {
+            finalUrl: "https://example.com/",
+            complianceScore: 30,
+            grade: "F",
+            summary: {
+              totalTrackersDetected: 3,
+              preConsentTrackingCookies: 2,
+              hasConsentBanner: false,
+              hasConsentModeV2: false,
+            },
+            audit_receipt: { facts_hash: "sha256:..." },
+          },
+        },
+        validateInput: () => {
+          if (!url) return "Missing `url` parameter.";
+          try {
+            normalizeTargetUrl(url);
+            return null;
+          } catch (e) {
+            return e.message;
+          }
+        },
+        runner: () => auditWebsiteConsent(url),
+      });
+    }
+
     if (path === "/api/site-intel") {
       let url = parsedUrl.searchParams.get("url");
-      if (!url && req.method === "POST") {
+      if (req.method === "POST") {
         const body = await readJsonBody(req);
-        url = body.url;
+        url = url || body.url;
       }
       return await handlePaidEndpoint({
         req,
@@ -230,7 +330,7 @@ export async function routeRequest(req, res) {
           querySchema: {
             type: "object",
             properties: {
-              url: { type: "string", description: "Public http(s) URL for full domain/site intelligence audit" },
+              url: { type: "string", format: "uri", description: "Public http(s) URL for full domain/site intelligence audit" },
             },
             required: ["url"],
           },
@@ -256,14 +356,21 @@ export async function routeRequest(req, res) {
     }
 
     if (path === "/mcp") {
-      if (req.method === "GET") {
-        return sendJson(res, 200, {
-          name: "agentread-x402",
-          transport: "streamable-http",
-          protocolVersion: "2024-11-05",
-          endpoint: `${baseUrl}/mcp`,
-          tools: MCP_TOOLS,
-        });
+      if (isRead) {
+        return sendJson(
+          res,
+          200,
+          {
+            name: "agentread-x402",
+            version: SERVICE_VERSION,
+            transport: "streamable-http",
+            protocolVersion: "2024-11-05",
+            endpoint: `${baseUrl}/mcp`,
+            tools: MCP_TOOLS,
+          },
+          {},
+          req.method
+        );
       }
       if (req.method === "POST") {
         const body = await readJsonBody(req);
@@ -274,7 +381,7 @@ export async function routeRequest(req, res) {
 
     return sendJson(res, 404, {
       error: "Not Found",
-      hint: "See /llms.txt, /openapi.json, /.well-known/x402.json, or /mcp",
+      hint: "See /llms.txt, /openapi.json, /.well-known/x402.json, /.well-known/mcp.json, or /mcp",
     });
   } catch (err) {
     return sendJson(res, 400, { error: err.message || "Bad Request" });

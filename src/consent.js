@@ -113,7 +113,7 @@ export function analyzeConsentFromResponse({
 
   const hasPrivacyLink = /href=["'][^"']*privacy[^"']*["']|privacy policy/i.test(html);
   const hasCookiePolicyLink = /href=["'][^"']*cookie[^"']*["']|cookie policy/i.test(html);
-  const hasCcpaOptOut = /do not sell|your privacy choices|ccpa/i.test(html);
+  const hasCcpaOptOut = /do not sell|your privacy choices|ccpa opt[- ]?out/i.test(html);
 
   let score = 100;
   const findings = [];

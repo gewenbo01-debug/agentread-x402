@@ -1,5 +1,7 @@
 # AgentRead x402 · 网页情报、追踪合规与 Markdown 提取接口
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-gewenbo01-debug-agentread-x402-04ae9b10/badge.svg)](https://www.tensorblock.co/mcp/servers/github-gewenbo01-debug-agentread-x402-04ae9b10)
+
 Agent-native URL-to-Markdown extractor, GDPR/CCPA website tracking & consent compliance auditor, DNS/TLS security probe, AI-readiness (`llms.txt`) scanner, and site tech-stack intelligence API + Streamable HTTP & `stdio` MCP server settled via Base USDC (`x402`).
 
 ## Live Links
